@@ -47,6 +47,20 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        trust: {
+          blue: "hsl(var(--trust-blue))",
+          "blue-light": "hsl(var(--trust-blue-light))",
+        },
+        hope: {
+          green: "hsl(var(--hope-green))",
+          "green-light": "hsl(var(--hope-green-light))",
+        },
+        warm: {
+          orange: "hsl(var(--warm-orange))",
+        },
+        soft: {
+          purple: "hsl(var(--soft-purple))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
