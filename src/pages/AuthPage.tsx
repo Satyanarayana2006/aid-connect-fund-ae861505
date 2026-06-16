@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { Navigation } from "@/components/Navigation";
+import { Footer } from "@/components/Footer";
 
 export const AuthPage = () => {
   const navigate = useNavigate();
@@ -45,6 +46,7 @@ export const AuthPage = () => {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };
