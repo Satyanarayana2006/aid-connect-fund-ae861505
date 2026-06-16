@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Navigation } from "@/components/Navigation";
+import { Footer } from "@/components/Footer";
 import heroImage from "@/assets/hero-image.jpg";
 import { Heart, Shield, Users, CheckCircle, ArrowRight, Star, TrendingUp } from "lucide-react";
 
@@ -264,47 +265,7 @@ export const HomePage = () => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-foreground/5 py-12">
-        <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-4 gap-8">
-            <div className="md:col-span-2">
-              <div className="flex items-center space-x-2 font-bold text-xl mb-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-trust-blue to-hope-green rounded-full flex items-center justify-center">
-                  <Heart className="w-5 h-5 text-white" />
-                </div>
-                <span>HopeConnect</span>
-              </div>
-              <p className="text-muted-foreground mb-4 max-w-md">
-                Empowering communities through verified donations. Creating lasting impact, one family at a time.
-              </p>
-            </div>
-            
-            <div>
-              <h4 className="font-semibold mb-4">Platform</h4>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <div><Link to="/beneficiaries" className="hover:text-foreground transition-colors">Find Beneficiaries</Link></div>
-                <div><Link to="/about" className="hover:text-foreground transition-colors">How It Works</Link></div>
-                <div><Link to="/auth" className="hover:text-foreground transition-colors">Get Started</Link></div>
-              </div>
-            </div>
-            
-            <div>
-              <h4 className="font-semibold mb-4">Support</h4>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <div>Help Center</div>
-                <div>Privacy Policy</div>
-                <div>Terms of Service</div>
-                <div>Contact Us</div>
-              </div>
-            </div>
-          </div>
-          
-          <div className="border-t border-border mt-8 pt-6 text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 HopeConnect. All rights reserved. Made with ❤️ for humanity.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };
