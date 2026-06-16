@@ -8,6 +8,7 @@ import { AuthPage } from "./pages/AuthPage";
 import { BeneficiariesPage } from "./pages/BeneficiariesPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { AboutPage } from "./pages/AboutPage";
+import { PaymentStatusPage } from "./pages/PaymentStatusPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/beneficiaries" element={<BeneficiariesPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/payment/:id" element={<PaymentStatusPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
