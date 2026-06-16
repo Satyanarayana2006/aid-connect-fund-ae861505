@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Navigation } from "@/components/Navigation";
+import { Footer } from "@/components/Footer";
 import { BeneficiaryCard } from "@/components/BeneficiaryCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -190,6 +191,7 @@ export const BeneficiariesPage = () => {
           </Card>
         )}
       </div>
+      <Footer />
     </div>
   );
 };
