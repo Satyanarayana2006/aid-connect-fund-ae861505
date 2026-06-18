@@ -94,7 +94,7 @@ export const HomePage = () => {
                 asChild 
                 variant="outline" 
                 size="lg"
-                className="border-white text-white hover:bg-white hover:text-primary font-semibold px-8 py-3 text-lg"
+                className="border-amber-300 text-amber-300 hover:bg-amber-300 hover:text-primary font-semibold px-8 py-3 text-lg"
               >
                 <Link to="/about">
                   Learn How It Works
