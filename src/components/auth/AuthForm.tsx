@@ -3,32 +3,108 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { Loader2, Heart, Shield } from "lucide-react";
+import { Loader2, Heart, Shield, CheckCircle2, AlertCircle } from "lucide-react";
 
 interface AuthFormProps {
   onSuccess?: () => void;
 }
 
+type VerifyState = "idle" | "verifying" | "verified" | "failed";
+
 export const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [userType, setUserType] = useState<'donor' | 'beneficiary'>('donor');
+  const [userType, setUserType] = useState<"donor" | "beneficiary">("donor");
 
-  const handleAuth = async (e: React.FormEvent<HTMLFormElement>, mode: 'signin' | 'signup') => {
+  // Aadhaar verification state (beneficiary only)
+  const [aadhaar, setAadhaar] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [verifyState, setVerifyState] = useState<VerifyState>("idle");
+  const [eligible, setEligible] = useState<null | boolean>(null);
+
+  // Financial details (beneficiary only)
+  const [monthlyIncome, setMonthlyIncome] = useState("");
+  const [familySize, setFamilySize] = useState("");
+  const [financialStatus, setFinancialStatus] = useState("");
+
+  const isValidAadhaar = (v: string) => /^\d{12}$/.test(v.replace(/\s/g, ""));
+
+  const handleSendOtp = () => {
+    if (!isValidAadhaar(aadhaar)) {
+      toast.error("Enter a valid 12-digit Aadhaar number");
+      return;
+    }
+    setOtpSent(true);
+    toast.success("OTP sent to the mobile linked with Aadhaar (demo: 123456)");
+  };
+
+  const handleVerifyAadhaar = () => {
+    setVerifyState("verifying");
+    setTimeout(() => {
+      // Demo verification: OTP must be 123456
+      if (otp !== "123456") {
+        setVerifyState("failed");
+        toast.error("Invalid OTP. Verification failed.");
+        return;
+      }
+      setVerifyState("verified");
+      toast.success("Aadhaar verified successfully");
+
+      // Eligibility check based on financial details
+      const income = Number(monthlyIncome);
+      const size = Number(familySize);
+      if (!income || !size) {
+        setEligible(null);
+        return;
+      }
+      const perCapita = income / size;
+      const needsSupport =
+        perCapita < 3000 ||
+        financialStatus === "below_poverty_line" ||
+        financialStatus === "low_income";
+      setEligible(needsSupport);
+    }, 1200);
+  };
+
+  const handleAuth = async (e: React.FormEvent<HTMLFormElement>, mode: "signin" | "signup") => {
     e.preventDefault();
     setIsLoading(true);
 
     const formData = new FormData(e.currentTarget);
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-    const fullName = formData.get('fullName') as string;
-    const phone = formData.get('phone') as string;
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const fullName = formData.get("fullName") as string;
+    const phone = formData.get("phone") as string;
 
     try {
-      if (mode === 'signup') {
+      if (mode === "signup") {
+        if (userType === "beneficiary") {
+          if (verifyState !== "verified") {
+            toast.error("Please complete Aadhaar verification before signing up");
+            setIsLoading(false);
+            return;
+          }
+          if (eligible === false) {
+            toast.error(
+              "Based on the provided details, this family does not qualify for financial support."
+            );
+            setIsLoading(false);
+            return;
+          }
+          if (!financialStatus || !monthlyIncome || !familySize) {
+            toast.error("Please complete financial details");
+            setIsLoading(false);
+            return;
+          }
+        }
+
         const { error: signUpError, data } = await supabase.auth.signUp({
           email,
           password,
@@ -37,29 +113,43 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
         if (signUpError) throw signUpError;
 
         if (data.user) {
-          // Create profile
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .insert({
-              user_id: data.user.id,
-              full_name: fullName,
-              email,
-              phone,
-              user_type: userType
-            });
-
+          const { error: profileError } = await supabase.from("profiles").insert({
+            user_id: data.user.id,
+            full_name: fullName,
+            email,
+            phone,
+            user_type: userType,
+          });
           if (profileError) throw profileError;
+
+          if (userType === "beneficiary") {
+            const address = (formData.get("address") as string) || "";
+            const district = (formData.get("district") as string) || "";
+            const state = (formData.get("state") as string) || "";
+            const pincode = (formData.get("pincode") as string) || "";
+
+            const { error: benError } = await supabase.from("beneficiaries").insert({
+              user_id: data.user.id,
+              aadhaar_number: aadhaar.replace(/\s/g, ""),
+              address,
+              district,
+              state,
+              pincode,
+              family_size: Number(familySize),
+              monthly_income: Number(monthlyIncome),
+              financial_status: financialStatus,
+              verification_status: "pending",
+              verification_date: new Date().toISOString(),
+            });
+            if (benError) throw benError;
+          }
         }
 
-        toast.success('Account created successfully!');
+        toast.success("Account created successfully!");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        toast.success('Welcome back!');
+        toast.success("Welcome back!");
       }
 
       onSuccess?.();
@@ -88,52 +178,34 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
           </TabsList>
 
           <TabsContent value="signin" className="space-y-4">
-            <form onSubmit={(e) => handleAuth(e, 'signin')} className="space-y-4">
+            <form onSubmit={(e) => handleAuth(e, "signin")} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="signin-email">Email</Label>
-                <Input 
-                  id="signin-email" 
-                  name="email" 
-                  type="email" 
-                  placeholder="your@email.com"
-                  required 
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="signin-password">Password</Label>
-                <Input 
-                  id="signin-password" 
-                  name="password" 
-                  type="password" 
-                  placeholder="••••••••"
-                  required 
-                />
+                <Input id="signin-email" name="email" type="email" placeholder="your@email.com" required />
               </div>
 
-              <Button 
-                type="submit" 
-                className="w-full" 
-                variant="default"
-                disabled={isLoading}
-              >
+              <div className="space-y-2">
+                <Label htmlFor="signin-password">Password</Label>
+                <Input id="signin-password" name="password" type="password" placeholder="••••••••" required />
+              </div>
+
+              <Button type="submit" className="w-full" variant="default" disabled={isLoading}>
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing In...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing In...
                   </>
                 ) : (
-                  'Sign In'
+                  "Sign In"
                 )}
               </Button>
             </form>
           </TabsContent>
 
           <TabsContent value="signup" className="space-y-4">
-            <form onSubmit={(e) => handleAuth(e, 'signup')} className="space-y-4">
+            <form onSubmit={(e) => handleAuth(e, "signup")} className="space-y-4">
               <div className="space-y-4">
                 <Label className="text-sm font-medium">I want to:</Label>
-                <RadioGroup value={userType} onValueChange={(value) => setUserType(value as 'donor' | 'beneficiary')}>
+                <RadioGroup value={userType} onValueChange={(v) => setUserType(v as "donor" | "beneficiary")}>
                   <div className="flex items-center space-x-2 p-3 rounded-lg border hover:bg-accent/50 transition-colors">
                     <RadioGroupItem value="donor" id="donor" />
                     <Label htmlFor="donor" className="flex items-center gap-2 flex-1 cursor-pointer">
@@ -159,61 +231,169 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
               <div className="space-y-2">
                 <Label htmlFor="signup-name">Full Name</Label>
-                <Input 
-                  id="signup-name" 
-                  name="fullName" 
-                  placeholder="Your full name"
-                  required 
-                />
+                <Input id="signup-name" name="fullName" placeholder="Your full name" required />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="signup-email">Email</Label>
-                <Input 
-                  id="signup-email" 
-                  name="email" 
-                  type="email" 
-                  placeholder="your@email.com"
-                  required 
-                />
+                <Input id="signup-email" name="email" type="email" placeholder="your@email.com" required />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="signup-phone">Phone Number</Label>
-                <Input 
-                  id="signup-phone" 
-                  name="phone" 
-                  type="tel" 
-                  placeholder="+91 9876543210"
-                  required 
-                />
+                <Input id="signup-phone" name="phone" type="tel" placeholder="+91 9876543210" required />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="signup-password">Password</Label>
-                <Input 
-                  id="signup-password" 
-                  name="password" 
-                  type="password" 
+                <Input
+                  id="signup-password"
+                  name="password"
+                  type="password"
                   placeholder="••••••••"
                   minLength={6}
-                  required 
+                  required
                 />
               </div>
 
-              <Button 
-                type="submit" 
-                className="w-full" 
-                variant="default"
-                disabled={isLoading}
-              >
+              {userType === "beneficiary" && (
+                <div className="space-y-4 pt-2 border-t">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-hope-green" />
+                    <h3 className="font-semibold text-sm">Aadhaar Verification & Financial Check</h3>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address</Label>
+                    <Input id="address" name="address" placeholder="House no, street" required />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="district">District</Label>
+                      <Input id="district" name="district" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="state">State</Label>
+                      <Input id="state" name="state" required />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pincode">Pincode</Label>
+                    <Input id="pincode" name="pincode" required />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="familySize">Family Size</Label>
+                      <Input
+                        id="familySize"
+                        type="number"
+                        min={1}
+                        value={familySize}
+                        onChange={(e) => setFamilySize(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="monthlyIncome">Monthly Income (₹)</Label>
+                      <Input
+                        id="monthlyIncome"
+                        type="number"
+                        min={0}
+                        value={monthlyIncome}
+                        onChange={(e) => setMonthlyIncome(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Financial Status</Label>
+                    <Select value={financialStatus} onValueChange={setFinancialStatus}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="below_poverty_line">Below Poverty Line (BPL)</SelectItem>
+                        <SelectItem value="low_income">Low Income</SelectItem>
+                        <SelectItem value="middle_income">Middle Income</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="aadhaar">Aadhaar Number</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="aadhaar"
+                        inputMode="numeric"
+                        maxLength={12}
+                        placeholder="12-digit Aadhaar"
+                        value={aadhaar}
+                        onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, ""))}
+                        disabled={otpSent}
+                      />
+                      <Button type="button" variant="secondary" onClick={handleSendOtp} disabled={otpSent}>
+                        {otpSent ? "Sent" : "Send OTP"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {otpSent && verifyState !== "verified" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="otp">Enter OTP</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="otp"
+                          inputMode="numeric"
+                          maxLength={6}
+                          placeholder="6-digit OTP"
+                          value={otp}
+                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                        />
+                        <Button
+                          type="button"
+                          onClick={handleVerifyAadhaar}
+                          disabled={verifyState === "verifying" || otp.length !== 6}
+                        >
+                          {verifyState === "verifying" ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            "Verify"
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {verifyState === "verified" && (
+                    <Alert className="border-hope-green/40">
+                      <CheckCircle2 className="h-4 w-4 text-hope-green" />
+                      <AlertDescription>
+                        Aadhaar verified.
+                        {eligible === true && " Eligible for financial support."}
+                        {eligible === false &&
+                          " Based on the income & family details, this family does not appear to need support."}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  {verifyState === "failed" && (
+                    <Alert variant="destructive">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>Verification failed. Please try again.</AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              )}
+
+              <Button type="submit" className="w-full" variant="default" disabled={isLoading}>
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating Account...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating Account...
                   </>
                 ) : (
-                  'Create Account'
+                  "Create Account"
                 )}
               </Button>
             </form>
