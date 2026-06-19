@@ -12,25 +12,22 @@ import { toast } from "sonner";
 import { MapPin, Users, DollarSign, Heart, Loader2 } from "lucide-react";
 import { RazorpayTestPanel } from "@/components/RazorpayTestPanel";
 
+import { friendlyError } from "@/lib/errors";
+
 interface BeneficiaryCardProps {
   beneficiary: {
     id: string;
     user_id: string;
     verification_status: string;
     financial_status: string;
-    monthly_income: number;
     family_size: number;
     occupation?: string;
-    address: string;
     state: string;
     district: string;
     story?: string;
     required_amount: number;
     received_amount: number;
-    profiles: {
-      full_name: string;
-      phone?: string;
-    };
+    full_name: string;
   };
 }
 
@@ -94,7 +91,7 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'HopeConnect',
-        description: `Donation to ${beneficiary.profiles.full_name}`,
+        description: `Donation to ${beneficiary.full_name}`,
         order_id: orderData.order_id,
         prefill: { email: user.email ?? '' },
         theme: { color: '#0ea5e9' },
@@ -137,7 +134,7 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
 
       rzp.open();
     } catch (error: any) {
-      toast.error('Failed to process donation: ' + error.message);
+      toast.error(friendlyError(error, 'Failed to process donation.'));
     } finally {
       setIsLoading(false);
     }
@@ -149,7 +146,7 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <CardTitle className="text-lg font-semibold text-foreground">
-              {beneficiary.profiles.full_name}
+              {beneficiary.full_name}
             </CardTitle>
             <CardDescription className="flex items-center gap-1 mt-1">
               <MapPin className="w-3 h-3" />
@@ -174,10 +171,12 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
             <Users className="w-4 h-4 text-muted-foreground" />
             <span>Family: {beneficiary.family_size}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-muted-foreground" />
-            <span>₹{beneficiary.monthly_income?.toLocaleString()}/mo</span>
-          </div>
+          {beneficiary.occupation && (
+            <div className="flex items-center gap-2 truncate">
+              <DollarSign className="w-4 h-4 text-muted-foreground shrink-0" />
+              <span className="truncate">{beneficiary.occupation}</span>
+            </div>
+          )}
         </div>
 
         {beneficiary.occupation && (
@@ -209,7 +208,7 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
           
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Support {beneficiary.profiles.full_name}</DialogTitle>
+              <DialogTitle>Support {beneficiary.full_name}</DialogTitle>
               <DialogDescription>
                 Every contribution makes a difference in their life.
               </DialogDescription>

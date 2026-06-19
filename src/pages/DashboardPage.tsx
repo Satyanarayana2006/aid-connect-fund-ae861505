@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, Heart, TrendingUp, Users, DollarSign, Calendar, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 
 export const DashboardPage = () => {
   const [user, setUser] = useState<any>(null);
@@ -48,7 +49,7 @@ export const DashboardPage = () => {
         await fetchBeneficiaryStats(user.id);
       }
     } catch (error: any) {
-      toast.error('Failed to load dashboard: ' + error.message);
+      toast.error(friendlyError(error, 'Failed to load dashboard.'));
     } finally {
       setLoading(false);
     }
@@ -56,32 +57,28 @@ export const DashboardPage = () => {
 
   const fetchDonorStats = async (userId: string) => {
     try {
-      // Fetch donation stats
+      // Snapshot column `beneficiary_name` lets us avoid reading other users' profiles.
       const { data: donations } = await supabase
         .from('donations')
-        .select(`
-          *,
-          beneficiaries(profiles(full_name))
-        `)
+        .select('*')
         .eq('donor_id', userId)
         .order('created_at', { ascending: false })
         .limit(5);
 
       setRecentDonations(donations || []);
 
-      // Calculate stats
       const totalDonated = donations?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
       const totalDonations = donations?.length || 0;
-      const successfulDonations = donations?.filter(d => d.payment_status === 'completed').length || 0;
+      const successfulDonations = donations?.filter(d => d.payment_status === 'succeeded').length || 0;
 
       setStats({
         totalDonated,
         totalDonations,
         successfulDonations,
-        impactScore: Math.floor(totalDonated / 100) // Simple impact calculation
+        impactScore: Math.floor(totalDonated / 100)
       });
     } catch (error: any) {
-      toast.error('Failed to fetch donor stats: ' + error.message);
+      toast.error(friendlyError(error, 'Failed to load donation stats.'));
     }
   };
 
@@ -100,13 +97,10 @@ export const DashboardPage = () => {
         return;
       }
 
-      // Fetch donations received
+      // Fetch donations received — snapshot column `donor_name` avoids cross-user profile reads.
       const { data: donations } = await supabase
         .from('donations')
-        .select(`
-          *,
-          profiles!donations_donor_id_fkey(full_name)
-        `)
+        .select('*')
         .eq('beneficiary_id', beneficiaryData.id)
         .order('created_at', { ascending: false })
         .limit(5);
@@ -115,8 +109,8 @@ export const DashboardPage = () => {
 
       const totalReceived = donations?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
       const totalDonors = new Set(donations?.map(d => d.donor_id)).size || 0;
-      const progressPercentage = beneficiaryData.required_amount > 0 
-        ? Math.min((totalReceived / beneficiaryData.required_amount) * 100, 100) 
+      const progressPercentage = beneficiaryData.required_amount > 0
+        ? Math.min((totalReceived / beneficiaryData.required_amount) * 100, 100)
         : 0;
 
       setStats({
@@ -127,7 +121,7 @@ export const DashboardPage = () => {
         requiredAmount: beneficiaryData.required_amount
       });
     } catch (error: any) {
-      toast.error('Failed to fetch beneficiary stats: ' + error.message);
+      toast.error(friendlyError(error, 'Failed to load beneficiary stats.'));
     }
   };
 
@@ -320,9 +314,9 @@ export const DashboardPage = () => {
                   <div key={donation.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex-1">
                       <div className="font-medium">
-                        {isDonor 
-                          ? `To: ${donation.beneficiaries?.profiles?.full_name || 'Anonymous'}`
-                          : `From: ${donation.anonymous ? 'Anonymous Donor' : donation.profiles?.full_name || 'Anonymous'}`
+                        {isDonor
+                          ? `To: ${donation.beneficiary_name || 'Beneficiary'}`
+                          : `From: ${donation.anonymous ? 'Anonymous Donor' : donation.donor_name || 'Donor'}`
                         }
                       </div>
                       <div className="text-sm text-muted-foreground">
@@ -337,8 +331,8 @@ export const DashboardPage = () => {
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <div className="font-semibold">₹{Number(donation.amount).toLocaleString()}</div>
-                        <Badge 
-                          variant={donation.payment_status === 'completed' ? 'default' : 'secondary'}
+                        <Badge
+                          variant={donation.payment_status === 'succeeded' ? 'default' : 'secondary'}
                           className="text-xs"
                         >
                           {donation.payment_status}

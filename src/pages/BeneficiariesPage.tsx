@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Search, Filter, Heart, Users } from "lucide-react";
 import { toast } from "sonner";
+import { friendlyError } from "@/lib/errors";
 
 export const BeneficiariesPage = () => {
   const [beneficiaries, setBeneficiaries] = useState<any[]>([]);
@@ -23,26 +24,18 @@ export const BeneficiariesPage = () => {
 
   const fetchBeneficiaries = async () => {
     try {
-      const { data, error } = await supabase
-        .from('beneficiaries')
-        .select(`
-          *,
-          profiles!inner(full_name, phone)
-        `)
-        .eq('verification_status', 'verified')
-        .order('created_at', { ascending: false });
-
+      const { data, error } = await supabase.rpc('list_verified_beneficiaries');
       if (error) throw error;
       setBeneficiaries(data || []);
     } catch (error: any) {
-      toast.error('Failed to load beneficiaries: ' + error.message);
+      toast.error(friendlyError(error, 'Failed to load beneficiaries.'));
     } finally {
       setLoading(false);
     }
   };
 
   const filteredBeneficiaries = beneficiaries.filter(beneficiary => {
-    const matchesSearch = beneficiary.profiles.full_name
+    const matchesSearch = (beneficiary.full_name || '')
       .toLowerCase()
       .includes(searchTerm.toLowerCase()) ||
       beneficiary.district.toLowerCase().includes(searchTerm.toLowerCase()) ||
