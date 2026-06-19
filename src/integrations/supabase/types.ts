@@ -94,8 +94,10 @@ export type Database = {
           amount: number
           anonymous: boolean | null
           beneficiary_id: string
+          beneficiary_name: string | null
           created_at: string
           donor_id: string
+          donor_name: string | null
           id: string
           message: string | null
           payment_method: string
@@ -107,8 +109,10 @@ export type Database = {
           amount: number
           anonymous?: boolean | null
           beneficiary_id: string
+          beneficiary_name?: string | null
           created_at?: string
           donor_id: string
+          donor_name?: string | null
           id?: string
           message?: string | null
           payment_method?: string
@@ -120,8 +124,10 @@ export type Database = {
           amount?: number
           anonymous?: boolean | null
           beneficiary_id?: string
+          beneficiary_name?: string | null
           created_at?: string
           donor_id?: string
+          donor_name?: string | null
           id?: string
           message?: string | null
           payment_method?: string
@@ -135,13 +141,6 @@ export type Database = {
             columns: ["beneficiary_id"]
             isOneToOne: false
             referencedRelation: "beneficiaries"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "donations_beneficiary_id_fkey"
-            columns: ["beneficiary_id"]
-            isOneToOne: false
-            referencedRelation: "public_beneficiaries"
             referencedColumns: ["id"]
           },
         ]
@@ -202,41 +201,7 @@ export type Database = {
       }
     }
     Views: {
-      public_beneficiaries: {
-        Row: {
-          created_at: string | null
-          district: string | null
-          family_size: number | null
-          financial_status: string | null
-          full_name: string | null
-          id: string | null
-          occupation: string | null
-          pincode: string | null
-          received_amount: number | null
-          required_amount: number | null
-          state: string | null
-          story: string | null
-          updated_at: string | null
-          user_id: string | null
-          verification_status: string | null
-        }
-        Relationships: []
-      }
-      public_profiles: {
-        Row: {
-          full_name: string | null
-          user_id: string | null
-        }
-        Insert: {
-          full_name?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          full_name?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       has_role: {
@@ -245,6 +210,26 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      list_verified_beneficiaries: {
+        Args: never
+        Returns: {
+          created_at: string
+          district: string
+          family_size: number
+          financial_status: string
+          full_name: string
+          id: string
+          occupation: string
+          pincode: string
+          received_amount: number
+          required_amount: number
+          state: string
+          story: string
+          updated_at: string
+          user_id: string
+          verification_status: string
+        }[]
       }
     }
     Enums: {
