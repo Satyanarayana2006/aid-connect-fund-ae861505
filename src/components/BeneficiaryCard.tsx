@@ -12,25 +12,22 @@ import { toast } from "sonner";
 import { MapPin, Users, DollarSign, Heart, Loader2 } from "lucide-react";
 import { RazorpayTestPanel } from "@/components/RazorpayTestPanel";
 
+import { friendlyError } from "@/lib/errors";
+
 interface BeneficiaryCardProps {
   beneficiary: {
     id: string;
     user_id: string;
     verification_status: string;
     financial_status: string;
-    monthly_income: number;
     family_size: number;
     occupation?: string;
-    address: string;
     state: string;
     district: string;
     story?: string;
     required_amount: number;
     received_amount: number;
-    profiles: {
-      full_name: string;
-      phone?: string;
-    };
+    full_name: string;
   };
 }
 
