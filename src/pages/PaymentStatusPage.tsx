@@ -271,10 +271,10 @@ export const PaymentStatusPage = () => {
                 <p className="text-sm font-medium">
                   {donation.anonymous
                     ? "Anonymous Donor"
-                    : donorProfile?.full_name ?? "—"}
+                    : donation.donor_name ?? "—"}
                 </p>
-                {isDonor && donorProfile?.email && (
-                  <p className="text-xs text-muted-foreground">{donorProfile.email}</p>
+                {isDonor && donorEmail && (
+                  <p className="text-xs text-muted-foreground">{donorEmail}</p>
                 )}
               </div>
               <div className="p-4 rounded-lg border bg-muted/30">
@@ -282,11 +282,11 @@ export const PaymentStatusPage = () => {
                   <Shield className="w-4 h-4" /> Acceptor
                 </div>
                 <p className="text-sm font-medium">
-                  {beneficiaryProfile?.full_name ?? "Verified Beneficiary"}
+                  {donation.beneficiary_name ?? "Verified Beneficiary"}
                 </p>
-                {beneficiaryProfile?.district && (
+                {beneficiaryMeta?.district && (
                   <p className="text-xs text-muted-foreground">
-                    {beneficiaryProfile.district}, {beneficiaryProfile.state}
+                    {beneficiaryMeta.district}, {beneficiaryMeta.state}
                   </p>
                 )}
               </div>
