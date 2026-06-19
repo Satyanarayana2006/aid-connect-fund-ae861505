@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MapPin, Users, DollarSign, Heart, Loader2 } from "lucide-react";
+import { RazorpayTestPanel } from "@/components/RazorpayTestPanel";
 
 interface BeneficiaryCardProps {
   beneficiary: {
@@ -215,6 +216,7 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
             </DialogHeader>
 
             <div className="space-y-4 py-4">
+              <RazorpayTestPanel />
               <div className="space-y-2">
                 <Label htmlFor="amount">Donation Amount (₹)</Label>
                 <Input
