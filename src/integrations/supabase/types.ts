@@ -137,6 +137,13 @@ export type Database = {
             referencedRelation: "beneficiaries"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "donations_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "public_beneficiaries"
+            referencedColumns: ["id"]
+          },
         ]
       }
       profiles: {
@@ -172,15 +179,76 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      public_beneficiaries: {
+        Row: {
+          created_at: string | null
+          district: string | null
+          family_size: number | null
+          financial_status: string | null
+          full_name: string | null
+          id: string | null
+          occupation: string | null
+          pincode: string | null
+          received_amount: number | null
+          required_amount: number | null
+          state: string | null
+          story: string | null
+          updated_at: string | null
+          user_id: string | null
+          verification_status: string | null
+        }
+        Relationships: []
+      }
+      public_profiles: {
+        Row: {
+          full_name: string | null
+          user_id: string | null
+        }
+        Insert: {
+          full_name?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          full_name?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -307,6 +375,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
