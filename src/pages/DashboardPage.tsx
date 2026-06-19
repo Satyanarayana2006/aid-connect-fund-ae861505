@@ -314,9 +314,9 @@ export const DashboardPage = () => {
                   <div key={donation.id} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex-1">
                       <div className="font-medium">
-                        {isDonor 
-                          ? `To: ${donation.beneficiaries?.profiles?.full_name || 'Anonymous'}`
-                          : `From: ${donation.anonymous ? 'Anonymous Donor' : donation.profiles?.full_name || 'Anonymous'}`
+                        {isDonor
+                          ? `To: ${donation.beneficiary_name || 'Beneficiary'}`
+                          : `From: ${donation.anonymous ? 'Anonymous Donor' : donation.donor_name || 'Donor'}`
                         }
                       </div>
                       <div className="text-sm text-muted-foreground">
@@ -331,8 +331,8 @@ export const DashboardPage = () => {
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <div className="font-semibold">₹{Number(donation.amount).toLocaleString()}</div>
-                        <Badge 
-                          variant={donation.payment_status === 'completed' ? 'default' : 'secondary'}
+                        <Badge
+                          variant={donation.payment_status === 'succeeded' ? 'default' : 'secondary'}
                           className="text-xs"
                         >
                           {donation.payment_status}
