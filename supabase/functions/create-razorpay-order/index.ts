@@ -41,11 +41,31 @@ Deno.serve(async (req) => {
     const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')!;
     const basicAuth = btoa(`${keyId}:${keySecret}`);
 
-    // Create donation row first (pending)
+    // Create donation row first (pending) — snapshot names so we never have to
+    // read other users' profiles to display this donation later.
     const admin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
+
+    const [{ data: ben }, { data: donorProfile }] = await Promise.all([
+      admin
+        .from('beneficiaries')
+        .select('user_id')
+        .eq('id', beneficiary_id)
+        .maybeSingle(),
+      admin.from('profiles').select('full_name').eq('user_id', userId).maybeSingle(),
+    ]);
+
+    let beneficiaryName: string | null = null;
+    if (ben?.user_id) {
+      const { data: bp } = await admin
+        .from('profiles')
+        .select('full_name')
+        .eq('user_id', ben.user_id)
+        .maybeSingle();
+      beneficiaryName = bp?.full_name ?? null;
+    }
 
     const { data: donation, error: dErr } = await admin
       .from('donations')
@@ -56,6 +76,8 @@ Deno.serve(async (req) => {
         message: message || null,
         anonymous: !!anonymous,
         payment_status: 'pending',
+        beneficiary_name: beneficiaryName,
+        donor_name: donorProfile?.full_name ?? null,
       })
       .select()
       .single();
