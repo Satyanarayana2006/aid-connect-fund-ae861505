@@ -208,7 +208,7 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
           
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Support {beneficiary.profiles.full_name}</DialogTitle>
+              <DialogTitle>Support {beneficiary.full_name}</DialogTitle>
               <DialogDescription>
                 Every contribution makes a difference in their life.
               </DialogDescription>
