@@ -71,8 +71,12 @@ export const PaymentStatusPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [donation, setDonation] = useState<Donation | null>(null);
-  const [donorProfile, setDonorProfile] = useState<any>(null);
-  const [beneficiaryProfile, setBeneficiaryProfile] = useState<any>(null);
+  const [donorEmail, setDonorEmail] = useState<string | null>(null);
+  const [beneficiaryMeta, setBeneficiaryMeta] = useState<{
+    state?: string;
+    district?: string;
+    occupation?: string;
+  } | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,29 +102,26 @@ export const PaymentStatusPage = () => {
       }
       setDonation(d as Donation);
 
-      // Donor profile
-      if (!d.anonymous) {
-        const { data: dp } = await supabase
+      // Donor email is sensitive — only fetch when the viewer IS the donor
+      // (RLS now restricts profiles SELECT to the owner).
+      if (user.id === d.donor_id) {
+        const { data: ownProfile } = await supabase
           .from("profiles")
-          .select("full_name, email")
-          .eq("user_id", d.donor_id)
+          .select("email")
+          .eq("user_id", user.id)
           .maybeSingle();
-        setDonorProfile(dp);
+        setDonorEmail(ownProfile?.email ?? user.email ?? null);
       }
 
-      // Beneficiary -> user_id -> profile
-      const { data: b } = await supabase
-        .from("beneficiaries")
-        .select("user_id, occupation, state, district")
-        .eq("id", d.beneficiary_id)
-        .maybeSingle();
-      if (b?.user_id) {
-        const { data: bp } = await supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("user_id", b.user_id)
+      // Beneficiary location/occupation: only the owner of the beneficiary record can read it.
+      // Otherwise we rely on the snapshot `beneficiary_name` already on the donation.
+      if (user.id !== d.donor_id) {
+        const { data: b } = await supabase
+          .from("beneficiaries")
+          .select("occupation, state, district")
+          .eq("id", d.beneficiary_id)
           .maybeSingle();
-        setBeneficiaryProfile({ ...bp, ...b });
+        if (b) setBeneficiaryMeta(b);
       }
 
       setLoading(false);
