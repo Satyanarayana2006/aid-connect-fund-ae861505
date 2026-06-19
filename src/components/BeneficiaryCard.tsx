@@ -60,41 +60,81 @@ export const BeneficiaryCard = ({ beneficiary }: BeneficiaryCardProps) => {
     }
 
     setIsLoading(true);
-    
+
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
       if (!user) {
         toast.error('Please sign in to make a donation');
+        setIsLoading(false);
         return;
       }
 
-      // Create donation record
-      const { error } = await supabase
-        .from('donations')
-        .insert({
-          donor_id: user.id,
-          beneficiary_id: beneficiary.id,
-          amount: parseFloat(donationAmount),
-          message: message || null,
-          anonymous,
-          payment_status: 'pending'
+      const { data: orderData, error: orderErr } = await supabase.functions.invoke(
+        'create-razorpay-order',
+        {
+          body: {
+            beneficiary_id: beneficiary.id,
+            amount: parseFloat(donationAmount),
+            message: message || null,
+            anonymous,
+          },
+        }
+      );
+
+      if (orderErr || !orderData?.order_id) {
+        throw new Error(orderErr?.message || orderData?.error || 'Failed to create order');
+      }
+
+      const Razorpay = (window as any).Razorpay;
+      if (!Razorpay) throw new Error('Razorpay SDK not loaded');
+
+      const rzp = new Razorpay({
+        key: orderData.key_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: 'HopeConnect',
+        description: `Donation to ${beneficiary.profiles.full_name}`,
+        order_id: orderData.order_id,
+        prefill: { email: user.email ?? '' },
+        theme: { color: '#0ea5e9' },
+        handler: async (resp: any) => {
+          const { error: vErr } = await supabase.functions.invoke('verify-razorpay-payment', {
+            body: {
+              donation_id: orderData.donation_id,
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_signature: resp.razorpay_signature,
+              status: 'succeeded',
+            },
+          });
+          if (vErr) {
+            toast.error('Verification failed');
+          } else {
+            toast.success('Thank you for your donation!');
+          }
+          setIsDialogOpen(false);
+          window.location.href = `/payment/${orderData.donation_id}`;
+        },
+        modal: {
+          ondismiss: async () => {
+            await supabase.functions.invoke('verify-razorpay-payment', {
+              body: { donation_id: orderData.donation_id, status: 'failed' },
+            });
+            toast.error('Payment cancelled');
+            setIsLoading(false);
+          },
+        },
+      });
+
+      rzp.on('payment.failed', async (resp: any) => {
+        await supabase.functions.invoke('verify-razorpay-payment', {
+          body: { donation_id: orderData.donation_id, status: 'failed' },
         });
+        toast.error(resp?.error?.description || 'Payment failed');
+        setIsLoading(false);
+      });
 
-      if (error) throw error;
-
-      toast.success('Donation initiated! Redirecting to payment...');
-      
-      // In a real app, you would integrate with a payment gateway here
-      // For demo purposes, we'll simulate a successful payment
-      setTimeout(() => {
-        toast.success('Thank you for your generous donation!');
-        setIsDialogOpen(false);
-        setDonationAmount('');
-        setMessage('');
-        setAnonymous(false);
-      }, 2000);
-
+      rzp.open();
     } catch (error: any) {
       toast.error('Failed to process donation: ' + error.message);
     } finally {
