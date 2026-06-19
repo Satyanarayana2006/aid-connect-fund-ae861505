@@ -30,6 +30,8 @@ type Donation = {
   payment_method: string | null;
   message: string | null;
   anonymous: boolean | null;
+  beneficiary_name: string | null;
+  donor_name: string | null;
   created_at: string;
   updated_at: string;
 };
