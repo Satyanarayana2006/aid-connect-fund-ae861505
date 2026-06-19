@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Loader2, Heart, Shield, CheckCircle2, AlertCircle } from "lucide-react";
+import { authError, friendlyError } from "@/lib/errors";
 
 interface AuthFormProps {
   onSuccess?: () => void;
@@ -110,7 +111,11 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
           password,
         });
 
-        if (signUpError) throw signUpError;
+        if (signUpError) {
+          toast.error(authError(signUpError));
+          setIsLoading(false);
+          return;
+        }
 
         if (data.user) {
           const { error: profileError } = await supabase.from("profiles").insert({
@@ -120,7 +125,11 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
             phone,
             user_type: userType,
           });
-          if (profileError) throw profileError;
+          if (profileError) {
+            toast.error(friendlyError(profileError, "Could not create your profile."));
+            setIsLoading(false);
+            return;
+          }
 
           if (userType === "beneficiary") {
             const address = (formData.get("address") as string) || "";
@@ -141,20 +150,28 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
               verification_status: "pending",
               verification_date: new Date().toISOString(),
             });
-            if (benError) throw benError;
+            if (benError) {
+              toast.error(friendlyError(benError, "Could not save your verification details."));
+              setIsLoading(false);
+              return;
+            }
           }
         }
 
         toast.success("Account created successfully!");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          toast.error(authError(error));
+          setIsLoading(false);
+          return;
+        }
         toast.success("Welcome back!");
       }
 
       onSuccess?.();
     } catch (error: any) {
-      toast.error(error.message);
+      toast.error(friendlyError(error));
     } finally {
       setIsLoading(false);
     }
