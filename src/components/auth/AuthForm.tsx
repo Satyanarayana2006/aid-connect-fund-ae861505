@@ -183,6 +183,8 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
               family_size: Number(familySize),
               monthly_income: Number(monthlyIncome),
               financial_status: financialStatus,
+              bank_account_number: accountNumber.trim(),
+              ifsc_code: ifsc.trim().toUpperCase(),
               verification_status: "pending",
               verification_date: new Date().toISOString(),
             });
