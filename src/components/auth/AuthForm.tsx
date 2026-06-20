@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { Loader2, Heart, Shield, CheckCircle2, AlertCircle } from "lucide-react";
+import { Loader2, Heart, Shield, CheckCircle2, AlertCircle, Landmark, Link2 } from "lucide-react";
 import { authError, friendlyError } from "@/lib/errors";
 
 interface AuthFormProps {
