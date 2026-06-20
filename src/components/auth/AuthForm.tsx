@@ -35,7 +35,38 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [familySize, setFamilySize] = useState("");
   const [financialStatus, setFinancialStatus] = useState("");
 
+  // Bank account (both donor & beneficiary)
+  const [bankName, setBankName] = useState("");
+  const [accountHolder, setAccountHolder] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [ifsc, setIfsc] = useState("");
+  const [bankLinking, setBankLinking] = useState(false);
+  const [bankLinked, setBankLinked] = useState(false);
+
   const isValidAadhaar = (v: string) => /^\d{12}$/.test(v.replace(/\s/g, ""));
+  const isValidIfsc = (v: string) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.trim().toUpperCase());
+  const isValidAccount = (v: string) => /^\d{9,18}$/.test(v.trim());
+
+  const handleConnectBank = () => {
+    if (!bankName.trim() || !accountHolder.trim()) {
+      toast.error("Enter your bank name and account holder name");
+      return;
+    }
+    if (!isValidAccount(accountNumber)) {
+      toast.error("Enter a valid account number (9–18 digits)");
+      return;
+    }
+    if (!isValidIfsc(ifsc)) {
+      toast.error("Enter a valid IFSC code (e.g. HDFC0001234)");
+      return;
+    }
+    setBankLinking(true);
+    setTimeout(() => {
+      setBankLinking(false);
+      setBankLinked(true);
+      toast.success("Bank account linked successfully");
+    }, 1200);
+  };
 
   const handleSendOtp = () => {
     if (!isValidAadhaar(aadhaar)) {
