@@ -117,6 +117,11 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
     try {
       if (mode === "signup") {
+        if (!bankLinked) {
+          toast.error("Please connect your bank account before signing up");
+          setIsLoading(false);
+          return;
+        }
         if (userType === "beneficiary") {
           if (verifyState !== "verified") {
             toast.error("Please complete Aadhaar verification before signing up");
