@@ -254,7 +254,7 @@ export const HomePage = () => {
               asChild 
               variant="outline" 
               size="lg"
-              className="border-white text-white hover:bg-white hover:text-primary font-semibold px-8 py-3"
+              className="border-amber-300 text-amber-300 hover:bg-amber-300 hover:text-primary font-semibold px-8 py-3"
             >
               <Link to="/auth">
                 <Users className="mr-2 h-5 w-5" />
