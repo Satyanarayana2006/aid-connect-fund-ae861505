@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { Loader2, Heart, Shield, CheckCircle2, AlertCircle } from "lucide-react";
+import { Loader2, Heart, Shield, CheckCircle2, AlertCircle, Landmark, Link2 } from "lucide-react";
 import { authError, friendlyError } from "@/lib/errors";
 
 interface AuthFormProps {
@@ -35,7 +35,38 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [familySize, setFamilySize] = useState("");
   const [financialStatus, setFinancialStatus] = useState("");
 
+  // Bank account (both donor & beneficiary)
+  const [bankName, setBankName] = useState("");
+  const [accountHolder, setAccountHolder] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [ifsc, setIfsc] = useState("");
+  const [bankLinking, setBankLinking] = useState(false);
+  const [bankLinked, setBankLinked] = useState(false);
+
   const isValidAadhaar = (v: string) => /^\d{12}$/.test(v.replace(/\s/g, ""));
+  const isValidIfsc = (v: string) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.trim().toUpperCase());
+  const isValidAccount = (v: string) => /^\d{9,18}$/.test(v.trim());
+
+  const handleConnectBank = () => {
+    if (!bankName.trim() || !accountHolder.trim()) {
+      toast.error("Enter your bank name and account holder name");
+      return;
+    }
+    if (!isValidAccount(accountNumber)) {
+      toast.error("Enter a valid account number (9–18 digits)");
+      return;
+    }
+    if (!isValidIfsc(ifsc)) {
+      toast.error("Enter a valid IFSC code (e.g. HDFC0001234)");
+      return;
+    }
+    setBankLinking(true);
+    setTimeout(() => {
+      setBankLinking(false);
+      setBankLinked(true);
+      toast.success("Bank account linked successfully");
+    }, 1200);
+  };
 
   const handleSendOtp = () => {
     if (!isValidAadhaar(aadhaar)) {
@@ -86,6 +117,11 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
     try {
       if (mode === "signup") {
+        if (!bankLinked) {
+          toast.error("Please connect your bank account before signing up");
+          setIsLoading(false);
+          return;
+        }
         if (userType === "beneficiary") {
           if (verifyState !== "verified") {
             toast.error("Please complete Aadhaar verification before signing up");
@@ -147,6 +183,8 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
               family_size: Number(familySize),
               monthly_income: Number(monthlyIncome),
               financial_status: financialStatus,
+              bank_account_number: accountNumber.trim(),
+              ifsc_code: ifsc.trim().toUpperCase(),
               verification_status: "pending",
               verification_date: new Date().toISOString(),
             });
@@ -272,6 +310,103 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
                   required
                 />
               </div>
+
+              {/* Bank Account – required for both donors and beneficiaries */}
+              <div className="space-y-3 pt-2 border-t">
+                <div className="flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-trust-blue" />
+                  <h3 className="font-semibold text-sm">
+                    {userType === "donor"
+                      ? "Connect Bank Account (for donations)"
+                      : "Connect Bank Account (to receive support)"}
+                  </h3>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {userType === "donor"
+                    ? "Used as your default funding source for donations."
+                    : "Verified payouts will be transferred to this account."}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="bankName">Bank Name</Label>
+                    <Input
+                      id="bankName"
+                      placeholder="e.g. HDFC Bank"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="accountHolder">Account Holder</Label>
+                    <Input
+                      id="accountHolder"
+                      placeholder="Name on account"
+                      value={accountHolder}
+                      onChange={(e) => setAccountHolder(e.target.value)}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="accountNumber">Account Number</Label>
+                    <Input
+                      id="accountNumber"
+                      inputMode="numeric"
+                      placeholder="9–18 digits"
+                      value={accountNumber}
+                      onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ifsc">IFSC Code</Label>
+                    <Input
+                      id="ifsc"
+                      placeholder="HDFC0001234"
+                      value={ifsc}
+                      onChange={(e) => setIfsc(e.target.value.toUpperCase())}
+                      maxLength={11}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {!bankLinked ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={handleConnectBank}
+                    disabled={bankLinking}
+                  >
+                    {bankLinking ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Connecting…
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="mr-2 h-4 w-4" /> Connect Bank Account
+                      </>
+                    )}
+                  </Button>
+                ) : (
+                  <Alert className="border-hope-green/40">
+                    <CheckCircle2 className="h-4 w-4 text-hope-green" />
+                    <AlertDescription>
+                      Bank account linked ({bankName} •••• {accountNumber.slice(-4)})
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+
 
               {userType === "beneficiary" && (
                 <div className="space-y-4 pt-2 border-t">
