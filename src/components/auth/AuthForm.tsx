@@ -311,6 +311,103 @@ export const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 />
               </div>
 
+              {/* Bank Account – required for both donors and beneficiaries */}
+              <div className="space-y-3 pt-2 border-t">
+                <div className="flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-trust-blue" />
+                  <h3 className="font-semibold text-sm">
+                    {userType === "donor"
+                      ? "Connect Bank Account (for donations)"
+                      : "Connect Bank Account (to receive support)"}
+                  </h3>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {userType === "donor"
+                    ? "Used as your default funding source for donations."
+                    : "Verified payouts will be transferred to this account."}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="bankName">Bank Name</Label>
+                    <Input
+                      id="bankName"
+                      placeholder="e.g. HDFC Bank"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="accountHolder">Account Holder</Label>
+                    <Input
+                      id="accountHolder"
+                      placeholder="Name on account"
+                      value={accountHolder}
+                      onChange={(e) => setAccountHolder(e.target.value)}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="accountNumber">Account Number</Label>
+                    <Input
+                      id="accountNumber"
+                      inputMode="numeric"
+                      placeholder="9–18 digits"
+                      value={accountNumber}
+                      onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ifsc">IFSC Code</Label>
+                    <Input
+                      id="ifsc"
+                      placeholder="HDFC0001234"
+                      value={ifsc}
+                      onChange={(e) => setIfsc(e.target.value.toUpperCase())}
+                      maxLength={11}
+                      disabled={bankLinked}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {!bankLinked ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={handleConnectBank}
+                    disabled={bankLinking}
+                  >
+                    {bankLinking ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Connecting…
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="mr-2 h-4 w-4" /> Connect Bank Account
+                      </>
+                    )}
+                  </Button>
+                ) : (
+                  <Alert className="border-hope-green/40">
+                    <CheckCircle2 className="h-4 w-4 text-hope-green" />
+                    <AlertDescription>
+                      Bank account linked ({bankName} •••• {accountNumber.slice(-4)})
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+
+
               {userType === "beneficiary" && (
                 <div className="space-y-4 pt-2 border-t">
                   <div className="flex items-center gap-2">
